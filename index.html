@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List Proyek CCTV</title>
+    <!-- Mengambil library Supabase langsung dari internet -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        .kategori-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .kategori-title {
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-top: 0;
+            color: #2980b9;
+        }
+
+        .tugas-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .tugas-item:last-child {
+            border-bottom: none;
+        }
+
+        input[type="checkbox"] {
+            margin-right: 15px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .selesai {
+            text-decoration: line-through;
+            color: #95a5a6;
+        }
+
+        #loading {
+            text-align: center;
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>📋 Progress Proyek CCTV</h1>
+    <div id="loading">Memuat data dari server...</div>
+    <div id="app"></div>
+
+    <script>
+        // === MASUKKAN KUNCI SUPABASE ANDA DI SINI ===
+        const SUPABASE_URL = 'GANTI_DENGAN_PROJECT_URL_ANDA';
+        const SUPABASE_ANON_KEY = 'GANTI_DENGAN_ANON_KEY_ANDA';
+
+        // Inisialisasi Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Fungsi untuk mengambil data dari database
+        async function fetchTugas() {
+            const { data, error } = await supabase
+                .from('proyek_cctv')
+                .select('*')
+                .order('id', { ascending: true });
+
+            if (error) {
+                console.error("Gagal mengambil data:", error);
+                document.getElementById('loading').innerText = "Gagal memuat data. Cek koneksi atau kunci API.";
+                return;
+            }
+
+            renderTugas(data);
+        }
+
+        // Fungsi untuk mengubah status selesai/belum
+        async function toggleStatus(id, statusSaatIni) {
+            const { error } = await supabase
+                .from('proyek_cctv')
+                .update({ selesai: !statusSaatIni })
+                .eq('id', id);
+
+            if (error) {
+                console.error("Gagal update data:", error);
+                alert("Gagal menyimpan perubahan!");
+                return;
+            }
+
+            // Muat ulang data setelah diupdate
+            fetchTugas();
+        }
+
+        // Fungsi untuk menampilkan data ke halaman web
+        function renderTugas(data) {
+            const app = document.getElementById('app');
+            const loading = document.getElementById('loading');
+            app.innerHTML = ''; // Bersihkan layar
+            loading.style.display = 'none'; // Sembunyikan tulisan loading
+
+            // Kelompokkan data berdasarkan Kategori
+            const kategoriUnik = [...new Set(data.map(item => item.kategori))];
+
+            kategoriUnik.forEach(kategori => {
+                // Buat kotak untuk setiap kategori
+                const divKategori = document.createElement('div');
+                divKategori.className = 'kategori-container';
+
+                // Buat Judul Kategori
+                const judul = document.createElement('h3');
+                judul.className = 'kategori-title';
+                judul.innerText = kategori;
+                divKategori.appendChild(judul);
+
+                // Filter tugas yang sesuai dengan kategori ini
+                const tugasKategoriIni = data.filter(item => item.kategori === kategori);
+
+                tugasKategoriIni.forEach(item => {
+                    const divTugas = document.createElement('div');
+                    divTugas.className = 'tugas-item';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = item.selesai;
+                    checkbox.onchange = () => toggleStatus(item.id, item.selesai);
+
+                    const label = document.createElement('span');
+                    label.innerText = item.tugas;
+                    if (item.selesai) {
+                        label.className = 'selesai';
+                    }
+
+                    divTugas.appendChild(checkbox);
+                    divTugas.appendChild(label);
+                    divKategori.appendChild(divTugas);
+                });
+
+                app.appendChild(divKategori);
+            });
+        }
+
+        // Jalankan fungsi ambil data saat pertama kali web dibuka
+        fetchTugas();
+    </script>
+</body>
+
+</html>
